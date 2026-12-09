@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MEME GACHA - 歴代ネットミーム召喚シミュレーター</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;900&family=Noto+Sans+JP:wght@400;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & ReactDOM 18 -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel Standalone -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', 'sans-serif'],
+            rounded: ['"M PLUS Rounded 1c"', 'sans-serif'],
+            cyber: ['"Orbitron"', 'sans-serif'],
+          },
+          animation: {
+            'spin-slow': 'spin 8s linear infinite',
+            'spin-reverse': 'spin-reverse 6s linear infinite',
+            'pulse-fast': 'pulse 0.8s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'float': 'float 3s ease-in-out infinite',
+            'rainbow': 'rainbow 3s linear infinite',
+          },
+          keyframes: {
+            'spin-reverse': {
+              '0%': { transform: 'rotate(360deg)' },
+              '100%': { transform: 'rotate(0deg)' },
+            },
+            float: {
+              '0%, 100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-6px)' },
+            },
+            rainbow: {
+              '0%, 100%': { filter: 'hue-rotate(0deg)' },
+              '50%': { filter: 'hue-rotate(180deg)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #050811;
+      color: #f8fafc;
+      font-family: 'Noto Sans JP', sans-serif;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+
+    /* Card 3D Flip & Effects */
+    .perspective-1000 { perspective: 1000px; }
+    @keyframes cardReveal {
+      0% { transform: perspective(600px) rotateY(180deg) scale(0.7); opacity: 0; }
+      60% { transform: perspective(600px) rotateY(-10deg) scale(1.05); opacity: 1; }
+      100% { transform: perspective(600px) rotateY(0deg) scale(1); opacity: 1; }
+    }
+    .animate-card-reveal {
+      animation: cardReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop-in { animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* Holo & Cyber Backgrounds */
+    .bg-cyber-grid {
+      background-size: 28px 28px;
+      background-image: 
+        linear-gradient(to right, rgba(6, 182, 212, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(217, 70, 239, 0.08) 1px, transparent 1px);
+    }
+    .holo-foil {
+      background: linear-gradient(
+        125deg,
+        rgba(255,0,128,0.25) 0%,
+        rgba(255,255,0,0.25) 25%,
+        rgba(0,255,255,0.25) 50%,
+        rgba(128,0,255,0.25) 75%,
+        rgba(255,0,128,0.25) 100%
+      );
+      background-size: 200% 200%;
+      animation: holoShift 4s ease infinite;
+    }
+    @keyframes holoShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .ur-border-glow {
+      box-shadow: 0 0 15px rgba(236, 72, 153, 0.7), 0 0 30px rgba(6, 182, 212, 0.5);
+    }
+    .ssr-border-glow {
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.6);
+    }
+  </style>
+</head>
+<body class="bg-cyber-grid min-h-screen flex justify-center">
+  <div id="root" class="w-full max-w-md min-h-screen bg-slate-950/90 border-x border-slate-800/80 shadow-[0_0_50px_rgba(0,0,0,0.9)] flex flex-col relative"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // ==========================================
+    // 1. 歴代ネットミーム全46種データベース
+    // ==========================================
+    const MEMES = [
+      // --- UR (8種: 2%) ---
+      {
+        id: 'ur_1', rarity: 'UR', name: '現場猫「ヨシ！」', tag: 'イラスト・労働', emoji: '👷', svgType: 'yoshi',
+        desc: 'ヘルメットを被った猫が指差し確認をするミーム。何も確認していないのに「ヨシ！」と言うため、直後に大惨事が起きるのがお約束。',
+        flavor: '「今日も一日ゼロ災でいこう！……よし、何がヨシなのかは分からんがヨシ！」',
+        stats: { neta: 98, general: 95, provoke: 40 }
+      },
+      {
+        id: 'ur_2', rarity: 'UR', name: '5000兆円欲しい！', tag: 'ロゴ・欲望', emoji: '💸', svgType: '5000cho',
+        desc: '赤と金の重厚なグラデーション文字でストレートな欲望を表現した画像ミーム。あまりの強欲さと汎用性の高さからジェネレーターまで誕生した。',
+        flavor: '「働きたくない。ただ5000兆円が口座に振り込まれてほしい。」',
+        stats: { neta: 100, general: 99, provoke: 20 }
+      },
+      {
+        id: 'ur_3', rarity: 'UR', name: '猫ミーム（チピチャパ）', tag: '動画・TikTok', emoji: '🐱', svgType: 'catmeme',
+        desc: '実写の猫を切り抜いて日常の喜怒哀楽を表現する動画ミーム。軽快なリズムに合わせて首を振る猫や、説教するヤギなどが世界中で大流行。',
+        flavor: '「チピチピチャパチャパ♪ ドゥビドゥビダバダバ♪（頭から離れない）」',
+        stats: { neta: 95, general: 92, provoke: 15 }
+      },
+      {
+        id: 'ur_4', rarity: 'UR', name: 'ぬるぽ → ガッ', tag: '2ch・伝統芸能', emoji: '🔨', svgType: 'nurupo',
+        desc: 'プログラミング言語Javaのエラー「NullPointerException」の略。掲示板に「ぬるぽ」と書き込むと、即座にハンマーで殴るAA「ガッ」が返ってくる伝統芸能。',
+        flavor: '「ぬるぽ」「ガッ」「（即レス0.2秒）」',
+        stats: { neta: 90, general: 70, provoke: 30 }
+      },
+      {
+        id: 'ur_5', rarity: 'UR', name: 'お前もう船降りろ', tag: '煽り・X/Twitter', emoji: '🚢', svgType: 'ship',
+        desc: '同じ目標や趣味を共有していた仲間が、理解不能な言動をとった際に放たれる強烈な戦力外通告フレーズ。',
+        flavor: '「話は聞かせてもらった。いいから今すぐ救命ボートに乗ってくれ。」',
+        stats: { neta: 88, general: 85, provoke: 96 }
+      },
+      {
+        id: 'ur_6', rarity: 'UR', name: 'インターネット・エンジェル', tag: 'サブカル・電波', emoji: '👼', svgType: 'angel',
+        desc: '承認欲求と電子の海が生み出した現代のネット天使。画面の向こう側のオタクたちに束の間の癒やしと狂気を与える。',
+        flavor: '「†昇天† インターネットの闇を照らす一筋のバズ光線。」',
+        stats: { neta: 92, general: 75, provoke: 35 }
+      },
+      {
+        id: 'ur_7', rarity: 'UR', name: '24歳、学生です', tag: 'ニコニコ・語録', emoji: '🕶️', svgType: 'senpai',
+        desc: '日本のネット史に刻まれた伝説のインタビュー応答。あらゆる日常会話に語録が潜んでおり、一度知ると逃れられない呪いとも呼ばれる。',
+        flavor: '「王道を征く、あまりにも有名なインタビューの一節。」',
+        stats: { neta: 99, general: 80, provoke: 65 }
+      },
+      {
+        id: 'ur_8', rarity: 'UR', name: '完全に理解した', tag: 'エンジニア・概念', emoji: '📈', svgType: 'understand',
+        desc: '新しい技術や知識を少し触っただけの初心者が陥る万能感のピーク。「何も分からない」「チョットデキル」へと続くダニング＝クルーガー効果の体現。',
+        flavor: '「チュートリアル完了！俺はこの世界のすべてを完全に理解した！」',
+        stats: { neta: 94, general: 96, provoke: 45 }
+      },
+
+      // --- SSR (10種: 8%) ---
+      {
+        id: 'ssr_1', rarity: 'SSR', name: 'チー牛', tag: 'スラング・自虐', emoji: '🧀', svgType: 'cheegyu',
+        desc: '「すみません、三色チーズ牛丼の特盛りに温玉付きをお願いします」というイラストから広まったネットスラング。自虐から煽りまで幅広く使われる。',
+        flavor: '「眼鏡・童顔・黒髪・そして至高の三色チーズ牛丼。」',
+        stats: { neta: 85, general: 88, provoke: 90 }
+      },
+      {
+        id: 'ssr_2', rarity: 'SSR', name: 'それってあなたの感想ですよね？', tag: '論破・煽り', emoji: '🗣️', svgType: 'kansou',
+        desc: '議論において相手の主張を「個人の主観」として一蹴する無敵のカウンターフレーズ。小学生の間でも大流行し、大人たちを困らせた。',
+        flavor: '「なんかそういうデータあるんですか？（ニチャア）」',
+        stats: { neta: 92, general: 90, provoke: 100 }
+      },
+      {
+        id: 'ssr_3', rarity: 'SSR', name: '構文おじさん', tag: 'SNS・文化', emoji: '👴', svgType: 'ojisan',
+        desc: '「〇〇チャン、オハヨー！😅今日ハ天気ガ良イネ☀️ナンチャッテ💦」のように、カタカナと絵文字・小文字を多用する独特のメッセージ文体。',
+        flavor: '「今度、美味しいパスタでも食べに行こうヨ😘（既読スルー）」',
+        stats: { neta: 90, general: 85, provoke: 70 }
+      },
+      {
+        id: 'ssr_4', rarity: 'SSR', name: '限界オタク', tag: '推し活・感情', emoji: '💖', svgType: 'genkai',
+        desc: '推しの供給が過多になった結果、語彙力を完全に喪失し「無理」「しんどい」「尊い」「生きててよかった」しか言えなくなった状態。',
+        flavor: '「無理無理無理無理！！呼吸の仕方を忘れた！！助けて！！」',
+        stats: { neta: 88, general: 94, provoke: 10 }
+      },
+      {
+        id: 'ssr_5', rarity: 'SSR', name: '大草原不可避', tag: 'ニコニコ・笑い', emoji: '🌿', svgType: 'sougen',
+        desc: '笑いを表す「w」が大量に生い茂り、画面が緑色の草原のように見える様子。「草生える」の最上級表現。',
+        flavor: '「ｗｗｗｗｗｗｗｗｗｗｗｗｗｗｗｗｗｗｗｗ（視界が緑一色）」',
+        stats: { neta: 82, general: 95, provoke: 35 }
+      },
+      {
+        id: 'ssr_6', rarity: 'SSR', name: 'だが断る', tag: '漫画・名言', emoji: '✋', svgType: 'kotowaru',
+        desc: '相手の甘い誘いや理不尽な要求を、最高にクールかつ挑発的に拒絶する際の決め台詞。ビジネスから飲み会の断りまで汎用性抜群。',
+        flavor: '「この私が最も好きな事のひとつは、自分で強いと思ってる奴に『NO』と断ってやる事だ。」',
+        stats: { neta: 91, general: 93, provoke: 85 }
+      },
+      {
+        id: 'ssr_7', rarity: 'SSR', name: 'どうしてこうなった', tag: 'AA・困惑', emoji: '🌀', svgType: 'doushite',
+        desc: '当初の予定とはまったく違うカオスな結末を迎えた時に使われるフレーズ。両手を頭に乗せて首を傾げるAAとセットで愛されている。',
+        flavor: '「ちょっと休憩するだけのつもりが、気づけば朝日が昇っていた。」',
+        stats: { neta: 86, general: 96, provoke: 20 }
+      },
+      {
+        id: 'ssr_8', rarity: 'SSR', name: 'お前を消す方法', tag: 'PC・懐古', emoji: '🐬', svgType: 'iruka',
+        desc: 'かつてのOfficeソフトに住み着いていたアシスタントのイルカに対する、ユーザーたちの悲痛かつストレートな検索ワード。',
+        flavor: '「何か質問はありますか？ → 検索：[ お前を消す方法 ]」',
+        stats: { neta: 93, general: 78, provoke: 80 }
+      },
+      {
+        id: 'ssr_9', rarity: 'SSR', name: 'いいぞ、もっとやれ', tag: '野次馬・賞賛', emoji: '👍', svgType: 'mottoyare',
+        desc: 'カオスな展開や素晴らしい創作、あるいは盛大な自爆を見守るネット民が、さらなる加速を期待して送るエール。',
+        flavor: '「ポップコーン用意した。さあ、もっと派手にやってくれ！」',
+        stats: { neta: 84, general: 92, provoke: 65 }
+      },
+      {
+        id: 'ssr_10', rarity: 'SSR', name: 'すこすこのすこ', tag: 'なんJ・賞賛', emoji: '💕', svgType: 'suko',
+        desc: '「好き」の打ち間違いから生まれた「すこ」の最上級表現。理屈抜きで愛おしいものに出会った時に連呼される。',
+        flavor: '「あまりにも好きすぎて語彙が『すこ』に収束していく現象。」',
+        stats: { neta: 80, general: 90, provoke: 10 }
+      },
+
+      // --- SR (12種: 20%) ---
+      {
+        id: 'sr_1', rarity: 'SR', name: 'ぴえん超えてぱおん', tag: '若者・感情', emoji: '🥺', svgType: 'pien',
+        desc: '少し悲しい・嬉しい時の「ぴえん🥺」が限界突破し、象の鳴き声「ぱおん🐘」へと進化した表現。さらに上には「ぱおん超えてびえん」も。',
+        flavor: '「財布落とした……ぴえん超えてぱおん通り越して絶滅。」',
+        stats: { neta: 82, general: 85, provoke: 25 }
+      },
+      {
+        id: 'sr_2', rarity: 'SR', name: '風呂キャン界隈', tag: 'SNS・生活', emoji: '🛁', svgType: 'furocan',
+        desc: '疲れて帰宅した際、お風呂に入るのをキャンセルしてそのまま寝てしまう人々の総称。SNSで共感が殺到しトレンド入りした。',
+        flavor: '「明日の朝早く起きて入れば実質セーフ（入らない）。」',
+        stats: { neta: 85, general: 88, provoke: 30 }
+      },
+      {
+        id: 'sr_3', rarity: 'SR', name: '蛙化現象', tag: '恋愛・トレンド', emoji: '🐸', svgType: 'kaeru',
+        desc: '好意を抱いていた相手が振り向いてくれた途端、あるいは些細な行動を見た瞬間に急に冷めてしまう心理現象。',
+        flavor: '「フードコートでトレイを持ってキョロキョロしている姿を見てしまった……」',
+        stats: { neta: 78, general: 84, provoke: 60 }
+      },
+      {
+        id: 'sr_4', rarity: 'SR', name: 'なぁぜなぁぜ？', tag: 'TikTok・煽り', emoji: '❓', svgType: 'nazenaze',
+        desc: '首をかしげながら日常の理不尽や疑問を可愛く問いかけるTikTok発のミーム。使い方を間違えると最高に煽り性能が高くなる。',
+        flavor: '「休日は一瞬で終わるのに、平日の5分間は永遠に感じるの、なぁぜなぁぜ？」',
+        stats: { neta: 80, general: 82, provoke: 88 }
+      },
+      {
+        id: 'sr_5', rarity: 'SR', name: 'フロリダ', tag: 'チャット・略語', emoji: '🚪', svgType: 'florida',
+        desc: 'アメリカ南東部の州ではなく、「風呂に入るから離脱する」の略。通話やチャットを切り上げる際のスマートな合言葉。',
+        flavor: '「じゃ、俺ちょっとフロリダ行ってくるわ（自宅の浴室へ）。」',
+        stats: { neta: 76, general: 89, provoke: 10 }
+      },
+      {
+        id: 'sr_6', rarity: 'SR', name: 'それな・わかりみ深すぎ', tag: '共感・若者', emoji: '🤝', svgType: 'sorena',
+        desc: '相手の意見に100%同意する際の万能相槌。考えるのを放棄して会話を盛り上げる魔法の言葉。',
+        flavor: '「それな！わかりみが深すぎてマリアナ海溝に達したわ。」',
+        stats: { neta: 70, general: 98, provoke: 15 }
+      },
+      {
+        id: 'sr_7', rarity: 'SR', name: '情緒不安定', tag: 'メンタル・SNS', emoji: '🎢', svgType: 'joucho',
+        desc: 'さっきまで爆笑していたのに5分後には絶望しているなど、感情のジェットコースターが激しすぎる状態。深夜のSNSに頻出。',
+        flavor: '「世界は美しい！ → もう全部終わりだ → お腹すいたラーメン食べよ。」',
+        stats: { neta: 79, general: 86, provoke: 25 }
+      },
+      {
+        id: 'sr_8', rarity: 'SR', name: 'KP（乾杯！）', tag: '飲み会・若者', emoji: '🍻', svgType: 'kp',
+        desc: '「乾杯（KanPai）」のアルファベット略。ストゼロやタピオカを片手にストーリーに投稿する際の定番ハッシュタグ。',
+        flavor: '「今日も一日お疲れ様！とりあえずKP〜！！✨」',
+        stats: { neta: 74, general: 85, provoke: 20 }
+      },
+      {
+        id: 'sr_9', rarity: 'SR', name: 'ﾀﾞｧｼｪﾘｴｽ!!', tag: '空耳・懐古', emoji: '🏃', svgType: 'dasheries',
+        desc: '映画のワンシーンの英語が「ﾀﾞｧｼｪﾘｴｽ!!」と聞こえることから爆発的に流行した空耳ミーム。語感の良さだけで生き残り続けている。',
+        flavor: '「意味は分からないが、とにかく勢いよく駆け出したくなる叫び。」',
+        stats: { neta: 91, general: 68, provoke: 20 }
+      },
+      {
+        id: 'sr_10', rarity: 'SR', name: 'もう全部あいつ一人でいいんじゃないかな', tag: '漫画・諦め', emoji: '🔦', svgType: 'hitori',
+        desc: '一人の天才が圧倒的な実力を見せつけた結果、他のメンバーの存在意義が消滅した際に放たれる究極の丸投げセリフ。',
+        flavor: '「俺たちの出番？ないよ、もう全部あいつに任せよう。」',
+        stats: { neta: 87, general: 88, provoke: 45 }
+      },
+      {
+        id: 'sr_11', rarity: 'SR', name: 'フラグ建築士', tag: '創作・お約束', emoji: '🚩', svgType: 'flag',
+        desc: '「この戦いが終わったら結婚するんだ」「ちょっと様子を見てくる」など、死亡や失敗の伏線を完璧に建ててしまう人物。',
+        flavor: '「一級フラグ建築士の資格を持つ者が、見事に伏線を回収した瞬間。」',
+        stats: { neta: 83, general: 90, provoke: 35 }
+      },
+      {
+        id: 'sr_12', rarity: 'SR', name: '課金は家賃まで', tag: 'ソシャゲ・名言', emoji: '💳', svgType: 'kakin',
+        desc: 'ソシャゲ廃人たちの間で語り継がれる鉄の掟。食費や娯楽費を削っても、屋根のある場所で寝るための家賃だけは死守するという最後の理性。',
+        flavor: '「天井まであと30連……大丈夫、まだ家賃には手をつけていない。」',
+        stats: { neta: 89, general: 84, provoke: 40 }
+      },
+
+      // --- R (10種: 30%) ---
+      {
+        id: 'r_1', rarity: 'R', name: '深夜テンション', tag: '日常・黒歴史', emoji: '🌙', svgType: 'midnight',
+        desc: '午前2時を過ぎたあたりから脳内物質が暴走し、普段なら絶対にしない奇行やポエム投稿をしてしまう危険な時間帯。',
+        flavor: '「翌朝、自分の送信履歴を見て布団の中で頭を抱えるまでがセット。」',
+        stats: { neta: 75, general: 94, provoke: 20 }
+      },
+      {
+        id: 'r_2', rarity: 'R', name: '明日やろうは馬鹿野郎', tag: '名言・先延ばし', emoji: '🔥', svgType: 'ashita',
+        desc: 'ドラマの熱いセリフとして有名だが、ネット上では「今日やらなくても死なない」と華麗にスルーされることも多い。',
+        flavor: '「明日やろうは馬鹿野郎！……だから明後日から本気を出す。」',
+        stats: { neta: 76, general: 91, provoke: 50 }
+      },
+      {
+        id: 'r_3', rarity: 'R', name: '優勝していく', tag: 'SNS・食事', emoji: '🏆', svgType: 'yuushou',
+        desc: '背徳感たっぷりのラーメンやジャンクフード、お酒を摂取する際に使われる表現。「優勝確定」などとも言う。',
+        flavor: '「深夜のニンニクマシマシラーメンで完全に優勝してしまった。」',
+        stats: { neta: 72, general: 93, provoke: 15 }
+      },
+      {
+        id: 'r_4', rarity: 'R', name: '徳を積む', tag: 'オタク・祈願', emoji: '🙏', svgType: 'toku',
+        desc: '推しチケットの当選やガチャの引きを良くするために、ゴミ拾いや席を譲るなど善行を重ねるオタクの健気な行動。',
+        flavor: '「落ちていたゴミを拾った。これで次の10連はUR確定のはず。」',
+        stats: { neta: 74, general: 90, provoke: 10 }
+      },
+      {
+        id: 'r_5', rarity: 'R', name: '全裸待機', tag: '実況・期待', emoji: '🧘', svgType: 'zenra',
+        desc: 'アニメの放送開始や新作ゲームのリリースを、服を脱ぎ捨てるほどの極限の期待感をもって正座で待ち構える姿勢。',
+        flavor: '「開始5分前！正座してモニターの前で全裸待機中！」',
+        stats: { neta: 81, general: 85, provoke: 20 }
+      },
+      {
+        id: 'r_6', rarity: 'R', name: '既読スルー', tag: 'LINE・人間関係', emoji: '💬', svgType: 'kidoku',
+        desc: 'メッセージを読んだ印がついているのに返信が来ない現象。ネット社会における静かなる絶交、あるいは単なる寝落ち。',
+        flavor: '「『既読』の二文字が、これほどまでに冷たく感じられる夜はない。」',
+        stats: { neta: 68, general: 96, provoke: 65 }
+      },
+      {
+        id: 'r_7', rarity: 'R', name: '寝落ち', tag: '通話・日常', emoji: '😴', svgType: 'neochi',
+        desc: '通話やゲーム、SNSを閲覧したまま意識を失い眠ってしまうこと。翌朝スマホの充電が1%になっているのが定番。',
+        flavor: '「顔面にスマホが落下した衝撃で目を覚ます。」',
+        stats: { neta: 65, general: 97, provoke: 10 }
+      },
+      {
+        id: 'r_8', rarity: 'R', name: 'バズりたい', tag: 'SNS・承認欲求', emoji: '🚀', svgType: 'buzz',
+        desc: '投稿が爆発的に拡散され、万バズを達成したいという現代人の切実な願い。狙って投稿した時ほどいいねが3つしかつかない。',
+        flavor: '「通知欄が壊れるほどバズって、宣伝したいものが何もないのに宣伝したい。」',
+        stats: { neta: 73, general: 92, provoke: 25 }
+      },
+      {
+        id: 'r_9', rarity: 'R', name: '尊死（とうとし）', tag: 'オタク・感情', emoji: '😇', svgType: 'toutoshi',
+        desc: '推しの可愛さやカッコよさ、尊さが許容量をオーバーし、肉体が滅びて天に召されること。',
+        flavor: '「公式の供給が神すぎて無事尊死しました。葬式は推し色でお願いします。」',
+        stats: { neta: 77, general: 89, provoke: 10 }
+      },
+      {
+        id: 'r_10', rarity: 'R', name: 'それガーチャ？', tag: 'TikTok・スラング', emoji: '💊', svgType: 'gacha',
+        desc: '「それマジ？（ガチ？）」を独特のイントネーションで崩した若者言葉。軽快なリズムで会話のテンポを良くする。',
+        flavor: '「え、今日テストあるの？それガーチャ？ほんまゴメン。」',
+        stats: { neta: 75, general: 83, provoke: 35 }
+      },
+
+      // --- N (6種: 40%) ---
+      {
+        id: 'n_1', rarity: 'N', name: '草（w）', tag: '基本・笑い', emoji: '🌱', svgType: 'kusa',
+        desc: 'インターネットにおける最も基本的な笑い表現。「笑」→「w」→「草」へと進化を遂げた現代ネット言語の基礎。',
+        flavor: '「とりあえず語尾に『草』をつけておけば場が和む。」',
+        stats: { neta: 60, general: 100, provoke: 25 }
+      },
+      {
+        id: 'n_2', rarity: 'N', name: '知らんけど', tag: '関西・免責', emoji: '🤷', svgType: 'shirankedo',
+        desc: '断言した直後に付け加えることで、発言の責任をすべて放棄する魔法の免責フレーズ。',
+        flavor: '「たぶん明日は晴れると思うわ。知らんけど。」',
+        stats: { neta: 68, general: 98, provoke: 45 }
+      },
+      {
+        id: 'n_3', rarity: 'N', name: 'ワンチャン', tag: '略語・可能性', emoji: '🎲', svgType: 'onechan',
+        desc: '「ワンチャンス」の略。少しでも可能性がある時や、ダメ元で挑戦する時に使われる。',
+        flavor: '「今から走れば終電ワンチャン間に合うくね？」',
+        stats: { neta: 62, general: 97, provoke: 15 }
+      },
+      {
+        id: 'n_4', rarity: 'N', name: 'わかりみ', tag: '共感・基本', emoji: '😌', svgType: 'wakarimi',
+        desc: '「分かる」を名詞化したネットスラング。「つらみ」「眠み」など、あらゆる形容詞・動詞を名詞化するシリーズの代表格。',
+        flavor: '「その気持ち、わかりみしかない。」',
+        stats: { neta: 64, general: 95, provoke: 10 }
+      },
+      {
+        id: 'n_5', rarity: 'N', name: 'ぐうの音も出ない', tag: '議論・敗北', emoji: '🤐', svgType: 'guu',
+        desc: '正論を突きつけられ、反論の余地が一切なくなった状態。「ぐう正（ぐうの音も出ないほどの正論）」とも略される。',
+        flavor: '「ぐう正すぎて何も言い返せなかったわ……。」',
+        stats: { neta: 66, general: 90, provoke: 30 }
+      },
+      {
+        id: 'n_6', rarity: 'N', name: '定期', tag: '掲示板・お約束', emoji: '🔄', svgType: 'teiki',
+        desc: '定期的に繰り返される話題や、毎回同じオチになる投稿に対してつけられるツッコミ。「またこの話題か」の意。',
+        flavor: '「【悲報】ワイ、またしても昼夜逆転する（定期）」',
+        stats: { neta: 70, general: 91, provoke: 40 }
+      }
+    ];
+
+    // ==========================================
+    // 2. 専用SVGイラストもどきジェネレーター
+    // ==========================================
+    const MemeIllustration = ({ meme, size = "md" }) => {
+      const renderCustomSvg = (type) => {
+        switch (type) {
+          case 'yoshi':
+            return (
+              <svg viewBox="0 0 120 120" className="w-full h-full">
+                <circle cx="60" cy="60" r="52" fill="#facc15" opacity="0.2" />
+                {/* ヘルメット */}
+                <path d="M30 50 C30 25, 90 25, 90 50 Z" fill="#eab308" stroke="#000" strokeWidth="3" />
+                <rect x="24" y="48" width="72" height="7" rx="3" fill="#ca8a04" stroke="#000" strokeWidth="2.5" />
+                <line x1="60" y1="28" x2="60" y2="48" stroke="#16a34a" strokeWidth="4" />
+                {/* 猫顔 */}
+                <circle cx="60" cy="70" r="24" fill="#fff" stroke="#000" strokeWidth="3" />
+                <circle cx="51" cy="66" r="3" fill="#000" />
+                <circle cx="69" cy="66" r="3" fill="#000" />
+                <path d="M55 75 Q60 80 65 75" fill="none" stroke="#000" strokeWidth="2.5" />
+                {/* 指差し */}
+                <path d="M82 78 L108 65 L112 73 L86 88 Z" fill="#fff" stroke="#000" strokeWidth="2.5" />
+                <text x="14" y="108" fill="#ef4444" fontWeight="900" fontSize="22" stroke="#fff" strokeWidth="1">ヨシ！</text>
+              </svg>
+            );
+          case '5000cho':
+            return (
+              <svg viewBox="0 0 120 120" className="w-full h-full">
+                <defs>
+                  <linearGradient id="goldRed" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#fef08a" />
+                    <stop offset="50%" stopColor="#ef4444" />
+                    <stop offset="100%" stopColor="#7f1d1d" />
+                  </linearGradient>
+                </defs>
+                <rect x="8" y="20" width="104" height="80" rx="10" fill="#1e1b4b" stroke="#f59e0b" strokeWidth="3" />
+                <text x="60" y="58" textAnchor="middle" fill="url(#goldRed)" fontWeight="900" fontSize="24" stroke="#fff" strokeWidth="0.8">5000兆円</text>
+                <text x="60" y="88" textAnchor="middle" fill="#fde047" fontWeight="900" fontSize="22" stroke="#000" strokeWidth="1">欲しい！</text>
+              </svg>
+            );
+          case 'catmeme':
+            return (
+              <svg viewBox="0 0 120 120" className="w-full h-full">
+                <circle cx="60" cy="60" r="48" fill="#ec4899" opacity="0.25" />
+                <path d="M35 45 L42 22 L56 38 L64 38 L78 22 L85 45 C92 55 90 85 60 88 C30 85 28 55 35 45 Z" fill="#f8fafc" stroke="#000" strokeWidth="3" />
+                <circle cx="48" cy="56" r="4" fill="#000" />
+                <circle cx="72" cy="56" r="4" fill="#000" />
+                <ellipse cx="60" cy="68" rx="8" ry="6" fill="#f43f5e" />
+                <text x="15" y="32" fill="#38bdf8" fontSize="20" fontWeight="bold">♪</text>
+                <text x="92" y="38" fill="#facc15" fontSize="22" fontWeight="bold">♫</text>
+                <text x="20" y="105" fill="#fff" fontSize="13" fontWeight="900">ﾁﾋﾟﾁﾋﾟﾁｬﾊﾟﾁｬﾊﾟ</text>
+              </svg>
+            );
+          case 'nurupo':
+            return (
+              <svg viewBox="0 0 120 120" className="w-full h-full">
+                <polygon points="60,5 73,35 108,35 80,55 90,90 60,70 30,90 40,55 12,35 47,35" fill="#f97316" opacity="0.4" />
+                <rect x="35" y="25" width="50" height="28" rx="4" fill="#94a3b8" stroke="#000" strokeWidth="3" />
+                <rect x="55" y="53" width="10" height="45" fill="#b45309" stroke="#000" strokeWidth="3" />
+                <text x="60" y="112" textAnchor="middle" fill="#fff" fontWeight="900" fontSize="22" stroke="#ef4444" strokeWidth="1">ガッ！！</text>
+              </svg>
+            );
+          case 'ship':
+            return (
+              <svg viewBox="0 0 120 120" className="w-full h-full">
+                <path d="M10 85 Q30 75 50 85 T90 85 T115 85 L115 110 L10 110 Z" fill="#0284c7" />
+                <polygon points="25,65 95,65 82,85 38,85" fill="#475569" stroke="#fff" strokeWidth="2" />
+                <rect x="45" y="45" width="30" height="20" fill="#e2e8f0" />
+                <line x1="20" y1="25" x2="100" y2="95" stroke="#ef4444" strokeWidth="6" />
+                <text x="60" y="30" textAnchor="middle" fill="#fca5a5" fontWeight="900" fontSize="15">下船勧告</text>
+              </svg>
+            );
+          case 'cheegyu':
+            return (
+              <svg viewBox="0 0 120 120" className="w-full h-full">
+                {/* 丼 */}
+                <path d="M25 65 C25 98, 95 98, 95 65 Z" fill="#1e293b" stroke="#facc15" strokeWidth="3" />
+                {/* チーズ */}
+                <path d="M28 65 Q45 50 60 62 Q75 48 92 65 Z" fill="#facc15" />
+                {/* 温玉 */}
+                <circle cx="60" cy="56" r="10" fill="#fff" />
+                <circle cx="60" cy="56" r="5" fill="#f97316" />
+                {/* メガネ */}
+                <rect x="30" y="22" width="24" height="16" rx="3" fill="none" stroke="#38bdf8" strokeWidth="3" />
+                <rect x="66" y="22" width="24" height="16" rx="3" fill="none" stroke="#38bdf8" strokeWidth="3" />
+                <line x1="54" y1="30" x2="66" y2="30" stroke="#38bdf8" strokeWidth="3" />
+              </svg>
+            );
+          case 'kansou':
+            return (
+              <svg viewBox="0 0 120 120" className="w-full h-full">
+                <path d="M60 15 L95 30 L95 65 C95 88 60 105 60 105 C60 105 25 88 25 65 L25 30 Z" fill="#1d4ed8" stroke="#60a5fa" strokeWidth="3" />
+                <text x="60" y="56" textAnchor="middle" fill="#fff" fontWeight="900" fontSize="16">論破</text>
+                <text x="60" y="76" textAnchor="middle" fill="#fde047" fontWeight="900" fontSize="13">個人の感想</text>
+              </svg>
+            );
+          default:
+            // レアリティ別のスタイリッシュ幾何学＋絵文字アート
+            const ringColor = meme.rarity === 'UR' ? '#f472b6' : meme.rarity === 'SSR' ? '#facc15' : meme.rarity === 'SR' ? '#c084fc' : meme.rarity === 'R' ? '#38bdf8' : '#94a3b8';
+            return (
+              <svg viewBox="0 0 120 120" className="w-full h-full">
+                <circle cx="60" cy="60" r="46" fill="none" stroke={ringColor} strokeWidth="2" strokeDasharray="8 4" />
+                <circle cx="60" cy="60" r="36" fill={ringColor} opacity="0.15" />
+                <polygon points="60,12 102,60 60,108 18,60" fill="none" stroke={ringColor} strokeWidth="1.5" opacity="0.6" />
+                <text x="60" y="74" textAnchor="middle" fontSize="48">{meme.emoji}</text>
+              </svg>
+            );
+        }
+      };
+
+      return (
+        <div className={`relative flex items-center justify-center ${size === 'lg' ? 'w-44 h-44' : 'w-24 h-24'} mx-auto select-none`}>
+          {renderCustomSvg(meme.svgType)}
+        </div>
+      );
+    };
+
+    // ==========================================
+    // 3. ショップ商品リスト
+    // ==========================================
+    const SHOP_PACKS = [
+      { id: 'p1', name: 'お試しストーン', ms: 100, bonus: 0, price: '¥160', badge: '初回限定', color: 'border-cyan-500/40' },
+      { id: 'p2', name: 'サクッと単発パック', ms: 500, bonus: 50, price: '¥800', badge: '', color: 'border-slate-700' },
+      { id: 'p3', name: '10連ガチャ応援パック', ms: 1000, bonus: 150, price: '¥1,500', badge: '人気No.1!', color: 'border-yellow-400 shadow-[0_0_15px_rgba(250,204,21,0.25)]' },
+      { id: 'p4', name: 'お得増量パック', ms: 3300, bonus: 700, price: '¥4,800', badge: 'お得!!', color: 'border-purple-500/60' },
+      { id: 'p5', name: '天井覚悟パック', ms: 6500, bonus: 1500, price: '¥9,800', badge: '廃人御用達', color: 'border-pink-500/60' },
+      { id: 'p6', name: '石油王の遊び', ms: 12000, bonus: 3000, price: '¥15,800', badge: '最高効率', color: 'border-amber-400 bg-gradient-to-r from-slate-900 via-purple-950 to-slate-900' },
+    ];
+
+    // ==========================================
+    // 4. メインアプリケーション
+    // ==========================================
+    function App() {
+      // セーブデータ読み込み
+      const loadSaved = () => {
+        try {
+          const raw = localStorage.getItem('meme_gacha_save_v1');
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return {
+          ms: 3000,
+          owned: {}, // { memeId: count }
+          totalPulls: 0,
+          fakeSpentYen: 0
+        };
+      };
+
+      const [saveData, setSaveData] = useState(loadSaved);
+      const [tab, setTab] = useState('gacha'); // gacha | shop | collection | stats
+      
+      // ガチャ演出用ステート
+      const [gachaPhase, setGachaPhase] = useState('idle'); // idle | summoning | result
+      const [summonColor, setSummonColor] = useState('blue'); // blue -> gold -> rainbow
+      const [pullResults, setPullResults] = useState([]); // [{ meme, isNew, limitBreak }]
+
+      // ショップ演出用ステート
+      const [confirmPack, setConfirmPack] = useState(null);
+      const [isPurchasing, setIsPurchasing] = useState(false);
+      const [purchasedPack, setPurchasedPack] = useState(null);
+
+      // 図鑑詳細モーダル用
+      const [selectedMeme, setSelectedMeme] = useState(null);
+      const [filterRarity, setFilterRarity] = useState('ALL');
+
+      // 自動保存
+      useEffect(() => {
+        try {
+          localStorage.setItem('meme_gacha_save_v1', JSON.stringify(saveData));
+        } catch (e) {}
+      }, [saveData]);
+
+      // プレイヤーランク＆称号計算
+      const uniqueCount = Object.keys(saveData.owned).length;
+      const totalMemes = MEMES.length;
+      const collectionRate = Math.floor((uniqueCount / totalMemes) * 100);
+      const playerRank = Math.floor(saveData.totalPulls / 5) + uniqueCount + 1;
+
+      const playerTitle = useMemo(() => {
+        if (collectionRate >= 90) return 'インターネットの深淵';
+        if (collectionRate >= 60) return '伝説のツイ廃';
+        if (collectionRate >= 30) return 'ミーム見習い';
+        return 'ネット初心者';
+      }, [collectionRate]);
+
+      // 抽選ロジック
+      const rollOne = (guaranteeSR = false) => {
+        const r = Math.random();
+        let rarity = 'N';
+        if (guaranteeSR) {
+          if (r < 0.04) rarity = 'UR';
+          else if (r < 0.20) rarity = 'SSR';
+          else rarity = 'SR';
+        } else {
+          if (r < 0.02) rarity = 'UR';
+          else if (r < 0.10) rarity = 'SSR';
+          else if (r < 0.30) rarity = 'SR';
+          else if (r < 0.60) rarity = 'R';
+          else rarity = 'N';
+        }
+        const pool = MEMES.filter(m => m.rarity === rarity);
+        return pool[Math.floor(Math.random() * pool.length)];
+      };
+
+      // ガチャ実行
+      const startGacha = (times) => {
+        const cost = times === 1 ? 100 : 1000;
+        if (saveData.ms < cost) {
+          setTab('shop');
+          return;
+        }
+
+        // 抽選実行
+        const drawn = [];
+        for (let i = 0; i < times; i++) {
+          const isLastAndMulti = times === 10 && i === 9;
+          drawn.push(rollOne(isLastAndMulti));
+        }
+
+        // 最高レアリティ確認（演出用）
+        const hasUR = drawn.some(m => m.rarity === 'UR');
+        const hasSSR = drawn.some(m => m.rarity === 'SSR');
+        const hasSR = drawn.some(m => m.rarity === 'SR');
+
+        // 履歴と所持数更新
+        const nextOwned = { ...saveData.owned };
+        const detailedResults = drawn.map(meme => {
+          const prevCount = nextOwned[meme.id] || 0;
+          nextOwned[meme.id] = prevCount + 1;
+          return {
+            meme,
+            isNew: prevCount === 0,
+            limitBreak: Math.min(5, prevCount) // +0 〜 +5凸
+          };
+        });
+
+        setSaveData(prev => ({
+          ...prev,
+          ms: prev.ms - cost,
+          owned: nextOwned,
+          totalPulls: prev.totalPulls + times
+        }));
+
+        setPullResults(detailedResults);
+        setGachaPhase('summoning');
+        setSummonColor('blue');
+
+        // 昇格演出タイムライン
+        if (hasSR || hasSSR || hasUR) {
+          setTimeout(() => setSummonColor('gold'), 700);
+        }
+        if (hasUR) {
+          setTimeout(() => setSummonColor('rainbow'), 1400);
+        }
+        setTimeout(() => {
+          setGachaPhase('result');
+        }, 2100);
+      };
+
+      // フェイク課金処理
+      const executeFakePurchase = (pack) => {
+        setConfirmPack(null);
+        setIsPurchasing(true);
+        const numericYen = parseInt(pack.price.replace(/[^0-9]/g, ''), 10) || 0;
+        setTimeout(() => {
+          setIsPurchasing(false);
+          setSaveData(prev => ({
+            ...prev,
+            ms: prev.ms + pack.ms + pack.bonus,
+            fakeSpentYen: prev.fakeSpentYen + numericYen
+          }));
+          setPurchasedPack(pack);
+        }, 1200);
+      };
+
+      // データ初期化
+      const resetSaveData = () => {
+        const fresh = { ms: 3000, owned: {}, totalPulls: 0, fakeSpentYen: 0 };
+        setSaveData(fresh);
+        localStorage.removeItem('meme_gacha_save_v1');
+      };
+
+      // レアリティスタイルヘルパー
+      const getRarityBadgeStyle = (rarity) => {
+        switch (rarity) {
+          case 'UR': return 'bg-gradient-to-r from-pink-500 via-yellow-400 to-cyan-400 text-black font-black animate-rainbow';
+          case 'SSR': return 'bg-gradient-to-r from-yellow-300 to-amber-500 text-black font-black';
+          case 'SR': return 'bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-bold';
+          case 'R': return 'bg-gradient-to-r from-sky-400 to-blue-600 text-white font-bold';
+          default: return 'bg-slate-600 text-slate-100 font-bold';
+        }
+      };
+
+      const getCardFrameStyle = (rarity) => {
+        switch (rarity) {
+          case 'UR': return 'border-pink-400 bg-gradient-to-b from-fuchsia-950 via-slate-900 to-cyan-950 ur-border-glow';
+          case 'SSR': return 'border-yellow-400 bg-gradient-to-b from-amber-950/80 via-slate-900 to-yellow-950/60 ssr-border-glow';
+          case 'SR': return 'border-purple-500 bg-gradient-to-b from-purple-950/70 to-slate-900';
+          case 'R': return 'border-sky-500/70 bg-gradient-to-b from-sky-950/50 to-slate-900';
+          default: return 'border-slate-700 bg-slate-900';
+        }
+      };
+
+      return (
+        <div className="flex flex-col min-h-screen w-full relative">
+          {/* ================= 上部ヘッダー ================= */}
+          <header className="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-cyan-500/30 px-3 py-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-fuchsia-600 flex flex-col items-center justify-center shrink-0 shadow-lg border border-white/20">
+                <span className="text-[9px] font-cyber leading-none text-white/80">RANK</span>
+                <span className="text-sm font-cyber font-black leading-none text-white">{playerRank}</span>
+              </div>
+              <div className="truncate">
+                <div className="text-[10px] text-cyan-400 font-bold tracking-wider truncate">
+                  《{playerTitle}》
+                </div>
+                <div className="text-[10px] text-slate-400 font-mono">
+                  仮想課金額: <span className="text-pink-400 font-bold">¥{saveData.fakeSpentYen.toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* 所持ミームストーン */}
+            <div className="flex items-center bg-slate-900 border border-cyan-500/40 rounded-full pl-2.5 pr-1 py-1 gap-1.5 shrink-0 shadow-inner">
+              <span className="text-sm">💎</span>
+              <span className="font-cyber font-bold text-xs text-cyan-300">
+                {saveData.ms.toLocaleString()}
+              </span>
+              <button
+                onClick={() => setTab('shop')}
+                className="w-6 h-6 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black text-sm flex items-center justify-center shadow active:scale-90 transition"
+                title="ミームストーン補充"
+              >
+                +
+              </button>
+            </div>
+          </header>
+
+          {/* ================= メインコンテンツ ================= */}
+          <main className="flex-1 overflow-y-auto pb-28">
+            
+            {/* --- TAB 1: ガチャ画面 --- */}
+            {tab === 'gacha' && (
+              <div className="p-4 space-y-5 animate-pop-in">
+                {/* バナー */}
+                <div className="relative rounded-2xl overflow-hidden border-2 border-fuchsia-500/60 bg-gradient-to-br from-indigo-950 via-purple-950 to-slate-950 p-4 shadow-[0_0_25px_rgba(217,70,239,0.25)]">
+                  <div className="holo-foil absolute inset-0 pointer-events-none"></div>
+                  <div className="relative z-10 flex justify-between items-start">
+                    <div>
+                      <span className="inline-block bg-pink-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full mb-1 tracking-wider">
+                        LIMITED PICKUP
+                      </span>
+                      <h1 className="font-rounded font-black text-2xl text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-white to-pink-300 drop-shadow">
+                        歴代ネットミーム召喚
+                      </h1>
+                      <p className="text-xs text-slate-300 mt-0.5">
+                        2ch・ニコニコ・X・TikTokの伝説全46種集結！
+                      </p>
+                    </div>
+                    <div className="text-4xl animate-float">🎰</div>
+                  </div>
+
+                  {/* ピックアップカードプレビュー */}
+                  <div className="relative z-10 grid grid-cols-3 gap-2 mt-4">
+                    {MEMES.slice(0, 3).map(m => (
+                      <div key={m.id} className="bg-slate-950/80 border border-pink-400/50 rounded-xl p-1.5 text-center backdrop-blur-sm">
+                        <span className="text-[9px] font-cyber font-black px-1.5 py-0.2 rounded bg-gradient-to-r from-pink-500 to-yellow-400 text-black">
+                          UR
+                        </span>
+                        <div className="text-2xl my-1">{m.emoji}</div>
+                        <div className="text-[10px] font-bold text-white truncate">{m.name}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* 排出率表記 */}
+                  <div className="relative z-10 mt-3 pt-2 border-t border-white/10 flex justify-between text-[10px] text-slate-300 font-mono">
+                    <span>UR:2%</span>
+                    <span>SSR:8%</span>
+                    <span>SR:20%</span>
+                    <span>R:30%</span>
+                    <span>N:40%</span>
+                  </div>
+                </div>
+
+                {/* ガチャ実行ボタン */}
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => startGacha(1)}
+                    className="relative group overflow-hidden rounded-2xl bg-gradient-to-b from-slate-800 to-slate-900 border-2 border-cyan-500/60 p-3.5 text-center shadow-lg active:scale-95 transition"
+                  >
+                    <div className="text-xs text-cyan-300 font-bold mb-1">単発召喚</div>
+                    <div className="font-rounded font-black text-xl text-white">1回引く</div>
+                    <div className="mt-2 inline-flex items-center gap-1 bg-slate-950/80 px-3 py-1 rounded-full text-xs font-cyber text-cyan-300 border border-cyan-500/30">
+                      <span>💎</span> 100
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => startGacha(10)}
+                    className="relative group overflow-hidden rounded-2xl bg-gradient-to-b from-pink-600 via-purple-700 to-indigo-900 border-2 border-yellow-300 p-3.5 text-center shadow-[0_0_20px_rgba(236,72,153,0.4)] active:scale-95 transition"
+                  >
+                    <div className="absolute top-0 right-0 bg-yellow-400 text-black text-[9px] font-black px-2 py-0.5 rounded-bl-lg">
+                      SR以上1枚確定!
+                    </div>
+                    <div className="text-xs text-pink-200 font-bold mb-1 mt-1">連続召喚</div>
+                    <div className="font-rounded font-black text-xl text-white">10回引く</div>
+                    <div className="mt-2 inline-flex items-center gap-1 bg-black/50 px-3 py-1 rounded-full text-xs font-cyber text-yellow-300 border border-yellow-400/40">
+                      <span>💎</span> 1,000
+                    </div>
+                  </button>
+                </div>
+
+                {/* 石不足時のショートカット */}
+                {saveData.ms < 100 && (
+                  <div className="bg-pink-950/60 border border-pink-500/50 rounded-xl p-3 text-center">
+                    <p className="text-xs text-pink-200 font-bold mb-2">ミームストーンが不足しています！</p>
+                    <button
+                      onClick={() => setTab('shop')}
+                      className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-black px-4 py-2 rounded-full shadow"
+                    >
+                      ショップで無料補充する →
+                    </button>
+                  </div>
+                )}
+
+                {/* 注意喚起フッター */}
+                <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400 leading-relaxed">
+                  【注意喚起】当コンテンツの決済システムはすべてネタ（架空の演出）であり、現実に請求されることはございません。一方、こことは別の現実の遊び（各種ソーシャルゲーム等）においては、過度な課金によるトラブルが懸念されます。節度と計画性をもってご利用いただきますようお願い申し上げます。
+                </div>
+              </div>
+            )}
+
+            {/* --- TAB 2: フェイク課金ショップ --- */}
+            {tab === 'shop' && (
+              <div className="p-4 space-y-4 animate-pop-in">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                  <div>
+                    <h2 className="font-rounded font-black text-xl text-white flex items-center gap-2">
+                      <span>💎</span> ミームストーン購入
+                    </h2>
+                    <p className="text-[11px] text-cyan-400">※すべて完全無料（ネタ課金）です</p>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  {SHOP_PACKS.map(pack => (
+                    <div
+                      key={pack.id}
+                      className={`relative rounded-xl border ${pack.color} bg-slate-900/90 p-3 flex items-center justify-between gap-2 overflow-hidden`}
+                    >
+                      {pack.badge && (
+                        <span className="absolute top-0 left-0 bg-gradient-to-r from-pink-500 to-amber-500 text-white text-[9px] font-black px-2 py-0.5 rounded-br-lg">
+                          {pack.badge}
+                        </span>
+                      )}
+                      <div className="flex items-center gap-3 mt-1">
+                        <div className="w-11 h-11 rounded-xl bg-slate-950 border border-cyan-500/30 flex items-center justify-center text-2xl shrink-0">
+                          💎
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold text-slate-300">{pack.name}</div>
+                          <div className="font-cyber font-black text-base text-cyan-300">
+                            {(pack.ms + pack.bonus).toLocaleString()} MS
+                            {pack.bonus > 0 && (
+                              <span className="ml-1.5 text-[10px] text-yellow-400 font-sans">
+                                (+{pack.bonus}おまけ)
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => setConfirmPack(pack)}
+                        className="bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-slate-950 font-black text-xs px-3.5 py-2.5 rounded-xl shadow-md active:scale-95 transition shrink-0 text-center"
+                      >
+                        <div className="line-through text-[9px] text-emerald-950 opacity-80">{pack.price}</div>
+                        <div className="text-sm leading-none">¥0</div>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {/* ショップ下部注意喚起 */}
+                <div className="bg-slate-900 border border-amber-500/30 rounded-xl p-3 text-[11px] text-slate-300 leading-relaxed">
+                  【注意喚起】当コンテンツの決済システムはすべてネタ（架空の演出）であり、現実に請求されることはございません。一方、こことは別の現実の遊び（各種ソーシャルゲーム等）においては、過度な課金によるトラブルが懸念されます。節度と計画性をもってご利用いただきますようお願い申し上げます。
+                </div>
+              </div>
+            )}
+
+            {/* --- TAB 3: ミーム図鑑 --- */}
+            {tab === 'collection' && (
+              <div className="p-4 space-y-4 animate-pop-in">
+                {/* 収集率バー */}
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3.5">
+                  <div className="flex justify-between items-end mb-1.5">
+                    <span className="text-xs font-bold text-slate-300">
+                      ミーム図鑑コンプリート率 ({uniqueCount} / {totalMemes}種)
+                    </span>
+                    <span className="font-cyber font-black text-xl text-cyan-400">{collectionRate}%</span>
+                  </div>
+                  <div className="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                    <div
+                      className="h-full bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-yellow-400 transition-all duration-500"
+                      style={{ width: `${collectionRate}%` }}
+                    ></div>
+                  </div>
+                </div>
+
+                {/* レアリティフィルター */}
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  {['ALL', 'UR', 'SSR', 'SR', 'R', 'N'].map(r => (
+                    <button
+                      key={r}
+                      onClick={() => setFilterRarity(r)}
+                      className={`px-3 py-1 rounded-full text-xs font-cyber font-bold transition shrink-0 ${
+                        filterRarity === r
+                          ? 'bg-cyan-500 text-slate-950 shadow-[0_0_10px_rgba(6,182,212,0.5)]'
+                          : 'bg-slate-900 text-slate-400 border border-slate-800'
+                      }`}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+
+                {/* カード一覧グリッド */}
+                <div className="grid grid-cols-3 gap-2.5">
+                  {MEMES.filter(m => filterRarity === 'ALL' || m.rarity === filterRarity).map(meme => {
+                    const count = saveData.owned[meme.id] || 0;
+                    const isOwned = count > 0;
+                    const lb = Math.min(5, Math.max(0, count - 1));
+
+                    return (
+                      <button
+                        key={meme.id}
+                        onClick={() => isOwned && setSelectedMeme({ meme, count, lb })}
+                        className={`relative rounded-xl border-2 p-2 flex flex-col items-center justify-between aspect-[3/4] transition active:scale-95 overflow-hidden ${
+                          isOwned ? getCardFrameStyle(meme.rarity) : 'border-slate-800 bg-slate-900/50 opacity-60'
+                        }`}
+                      >
+                        {isOwned && meme.rarity === 'UR' && (
+                          <div className="holo-foil absolute inset-0 pointer-events-none"></div>
+                        )}
+                        <div className="w-full flex justify-between items-center z-10">
+                          <span className={`text-[9px] font-cyber px-1.5 py-0.2 rounded ${getRarityBadgeStyle(meme.rarity)}`}>
+                            {meme.rarity}
+                          </span>
+                          {isOwned && lb > 0 && (
+                            <span className="text-[9px] font-cyber font-black text-yellow-300 bg-black/70 px-1 rounded">
+                              +{lb}凸
+                            </span>
+                          )}
+                        </div>
+
+                        <div className={`my-auto z-10 ${!isOwned ? 'brightness-0 invert opacity-20' : ''}`}>
+                          <MemeIllustration meme={meme} size="sm" />
+                        </div>
+
+                        <div className="w-full text-center z-10 bg-black/70 rounded px-1 py-0.5">
+                          <div className="text-[10px] font-bold text-white truncate">
+                            {isOwned ? meme.name : '？？？'}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* --- TAB 4: 戦績・設定 --- */}
+            {tab === 'stats' && (
+              <div className="p-4 space-y-4 animate-pop-in">
+                <h2 className="font-rounded font-black text-xl text-white">📊 プレイヤー戦績</h2>
+
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                  <div className="flex justify-between py-1.5 border-b border-slate-800 text-sm">
+                    <span className="text-slate-400">現在の称号</span>
+                    <span className="font-bold text-cyan-400">{playerTitle}</span>
+                  </div>
+                  <div className="flex justify-between py-1.5 border-b border-slate-800 text-sm">
+                    <span className="text-slate-400">総ガチャ回数</span>
+                    <span className="font-cyber font-bold text-white">{saveData.totalPulls} 回</span>
+                  </div>
+                  <div className="flex justify-between py-1.5 border-b border-slate-800 text-sm">
+                    <span className="text-slate-400">図鑑収集数</span>
+                    <span className="font-cyber font-bold text-white">{uniqueCount} / {totalMemes} 種 ({collectionRate}%)</span>
+                  </div>
+                  <div className="flex justify-between py-1.5 text-sm">
+                    <span className="text-slate-400">仮想累計課金額（ネタ）</span>
+                    <span className="font-cyber font-bold text-pink-400">¥{saveData.fakeSpentYen.toLocaleString()}</span>
+                  </div>
+                </div>
+
+                {/* データリセット */}
+                <div className="bg-slate-900 border border-red-900/50 rounded-2xl p-4">
+                  <h3 className="text-sm font-bold text-red-400 mb-1">セーブデータ管理</h3>
+                  <p className="text-xs text-slate-400 mb-3">所持ミーム・戦績をリセットして初期状態（3,000 MS）に戻します。</p>
+                  <button
+                    onClick={resetSaveData}
+                    className="w-full py-2.5 rounded-xl bg-red-950 hover:bg-red-900 border border-red-500/50 text-red-200 text-xs font-bold transition"
+                  >
+                    データを初期化する
+                  </button>
+                </div>
+
+                {/* フッター注意喚起 */}
+                <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400 leading-relaxed">
+                  【注意喚起】当コンテンツの決済システムはすべてネタ（架空の演出）であり、現実に請求されることはございません。一方、こことは別の現実の遊び（各種ソーシャルゲーム等）においては、過度な課金によるトラブルが懸念されます。節度と計画性をもってご利用いただきますようお願い申し上げます。
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* ================= 下部固定ナビゲーション ================= */}
+          <nav className="fixed bottom-0 w-full max-w-md z-30 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 grid grid-cols-4 py-1.5 px-1">
+            {[
+              { id: 'gacha', icon: '🎰', label: 'ガチャ' },
+              { id: 'shop', icon: '💎', label: 'ショップ' },
+              { id: 'collection', icon: '📖', label: 'ミーム図鑑' },
+              { id: 'stats', icon: '📊', label: '戦績・設定' },
+            ].map(item => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setTab(item.id)}
+                  className={`flex flex-col items-center justify-center py-1 rounded-xl transition ${
+                    active ? 'text-cyan-400 bg-cyan-950/40' : 'text-slate-500 hover:text-slate-300'
+                  }`}
+                >
+                  <span className={`text-xl ${active ? 'scale-110' : ''} transition-transform`}>{item.icon}</span>
+                  <span className="text-[10px] font-bold mt-0.5">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* ================= モーダル1: ガチャ召喚・結果演出 ================= */}
+          {gachaPhase !== 'idle' && (
+            <div className="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-4">
+              {gachaPhase === 'summoning' && (
+                <div className="flex flex-col items-center justify-center text-center relative w-full h-full overflow-hidden">
+                  {/* 昇格オーラ背景 */}
+                  <div
+                    className={`absolute w-80 h-80 rounded-full blur-3xl transition-all duration-500 ${
+                      summonColor === 'rainbow'
+                        ? 'bg-gradient-to-r from-pink-500 via-yellow-400 to-cyan-400 scale-125 animate-spin-slow opacity-80'
+                        : summonColor === 'gold'
+                        ? 'bg-yellow-400 scale-110 opacity-70'
+                        : 'bg-cyan-500 opacity-50'
+                    }`}
+                  ></div>
+
+                  {/* サイバー魔法陣リング */}
+                  <div className="relative w-48 h-48 flex items-center justify-center mb-6">
+                    <div className="absolute inset-0 border-4 border-dashed border-white/60 rounded-full animate-spin-slow"></div>
+                    <div className="absolute inset-4 border-2 border-cyan-300 rounded-full animate-spin-reverse"></div>
+                    <span className="text-6xl animate-bounce">
+                      {summonColor === 'rainbow' ? '🌈' : summonColor === 'gold' ? '✨' : '🌀'}
+                    </span>
+                  </div>
+
+                  <div className="font-cyber font-black text-xl tracking-widest text-white animate-pulse-fast">
+                    {summonColor === 'rainbow'
+                      ? 'RAINBOW OVERDRIVE!!'
+                      : summonColor === 'gold'
+                      ? 'SSR PROMOTION!!'
+                      : 'DOWNLOADING MEME...'}
+                  </div>
+                </div>
+              )}
+
+              {gachaPhase === 'result' && (
+                <div className="w-full max-w-md h-full flex flex-col justify-between py-4">
+                  <div className="text-center">
+                    <h2 className="font-cyber font-black text-2xl text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-pink-400">
+                      SUMMON RESULT
+                    </h2>
+                  </div>
+
+                  <div className={`my-auto overflow-y-auto py-2 px-1 ${pullResults.length === 1 ? 'flex justify-center' : 'grid grid-cols-2 gap-2.5'}`}>
+                    {pullResults.map((res, idx) => (
+                      <div
+                        key={idx}
+                        style={{ animationDelay: `${idx * 80}ms` }}
+                        onClick={() => setSelectedMeme({ meme: res.meme, count: saveData.owned[res.meme.id], lb: res.limitBreak })}
+                        className={`opacity-0 animate-card-reveal relative rounded-xl border-2 p-2.5 flex flex-col items-center cursor-pointer overflow-hidden ${
+                          pullResults.length === 1 ? 'w-60' : 'w-full'
+                        } ${getCardFrameStyle(res.meme.rarity)}`}
+                      >
+                        {res.meme.rarity === 'UR' && (
+                          <div className="holo-foil absolute inset-0 pointer-events-none"></div>
+                        )}
+                        <div className="w-full flex justify-between items-center z-10 mb-1">
+                          <span className={`text-[10px] font-cyber px-2 py-0.5 rounded ${getRarityBadgeStyle(res.meme.rarity)}`}>
+                            {res.meme.rarity}
+                          </span>
+                          {res.isNew ? (
+                            <span className="bg-red-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded animate-pulse">
+                              NEW!
+                            </span>
+                          ) : (
+                            <span className="bg-black/70 text-yellow-300 text-[9px] font-cyber font-bold px-1.5 py-0.5 rounded">
+                              +{res.limitBreak}凸
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="z-10 my-1">
+                          <MemeIllustration meme={res.meme} size={pullResults.length === 1 ? 'lg' : 'sm'} />
+                        </div>
+
+                        <div className="z-10 w-full text-center bg-black/75 rounded-lg px-2 py-1 mt-1">
+                          <div className="text-xs font-black text-white truncate">{res.meme.name}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="pt-3 flex gap-2">
+                    <button
+                      onClick={() => setGachaPhase('idle')}
+                      className="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm"
+                    >
+                      閉じる
+                    </button>
+                    <button
+                      onClick={() => startGacha(pullResults.length)}
+                      className="flex-1 py-3 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white font-black text-sm shadow-lg"
+                    >
+                      もう一度引く
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ================= モーダル2: 課金確認＆完了演出 ================= */}
+          {confirmPack && (
+            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-slate-900 border-2 border-cyan-500 rounded-2xl p-5 max-w-xs w-full text-center animate-pop-in">
+                <div className="text-3xl mb-2">💎</div>
+                <h3 className="font-bold text-lg text-white mb-1">{confirmPack.name}</h3>
+                <p className="text-cyan-300 font-cyber font-black text-xl mb-2">
+                  {(confirmPack.ms + confirmPack.bonus).toLocaleString()} MS
+                </p>
+                <p className="text-xs text-slate-300 mb-4 leading-relaxed">
+                  このパックを購入しますか？<br />
+                  <span className="text-emerald-400 font-bold">※ネタ演出のため実際のお金は一切かかりません</span>
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => setConfirmPack(null)}
+                    className="py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs"
+                  >
+                    キャンセル
+                  </button>
+                  <button
+                    onClick={() => executeFakePurchase(confirmPack)}
+                    className="py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-black text-xs shadow"
+                  >
+                    購入する（¥0）
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {isPurchasing && (
+            <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center">
+              <div className="w-12 h-12 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mb-3"></div>
+              <div className="font-bold text-sm text-cyan-300 tracking-widest animate-pulse">
+                ストア決済処理中（架空）...
+              </div>
+            </div>
+          )}
+
+          {purchasedPack && (
+            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-slate-900 border-2 border-yellow-400 rounded-2xl p-5 max-w-xs w-full text-center animate-pop-in shadow-[0_0_30px_rgba(250,204,21,0.35)]">
+                <div className="text-4xl mb-2">🎉</div>
+                <h3 className="font-rounded font-black text-xl text-yellow-300 mb-1">決済完了！</h3>
+                <p className="text-sm text-white font-bold mb-3">
+                  ミームストーン <span className="text-cyan-300 font-cyber">{(purchasedPack.ms + purchasedPack.bonus).toLocaleString()}</span> 個を獲得しました！
+                </p>
+                <p className="text-[10px] text-slate-400 mb-4">
+                  ※実際には1円も請求されていませんのでご安心ください。
+                </p>
+                <button
+                  onClick={() => setPurchasedPack(null)}
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 text-black font-black text-sm"
+                >
+                  OK
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ================= モーダル3: ミーム詳細モーダル ================= */}
+          {selectedMeme && (
+            <div
+              onClick={() => setSelectedMeme(null)}
+              className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+            >
+              <div
+                onClick={e => e.stopPropagation()}
+                className={`relative rounded-2xl border-2 p-5 max-w-sm w-full animate-pop-in overflow-hidden ${getCardFrameStyle(selectedMeme.meme.rarity)}`}
+              >
+                {selectedMeme.meme.rarity === 'UR' && (
+                  <div className="holo-foil absolute inset-0 pointer-events-none"></div>
+                )}
+
+                <div className="relative z-10">
+                  <div className="flex justify-between items-center mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className={`text-xs font-cyber px-2 py-0.5 rounded ${getRarityBadgeStyle(selectedMeme.meme.rarity)}`}>
+                        {selectedMeme.meme.rarity}
+                      </span>
+                      <span className="text-[11px] bg-black/60 text-cyan-300 px-2 py-0.5 rounded-full">
+                        #{selectedMeme.meme.tag}
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => setSelectedMeme(null)}
+                      className="w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center text-sm"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  {/* イラスト拡大 */}
+                  <div className="my-2 bg-black/40 rounded-2xl p-3 border border-white/10">
+                    <MemeIllustration meme={selectedMeme.meme} size="lg" />
+                  </div>
+
+                  {/* タイトル・凸数 */}
+                  <div className="text-center mb-3">
+                    <h3 className="font-rounded font-black text-xl text-white">{selectedMeme.meme.name}</h3>
+                    <div className="text-xs text-yellow-300 font-bold mt-0.5">
+                      所持数: {selectedMeme.count}枚（限界突破 +{selectedMeme.lb}凸）
+                    </div>
+                  </div>
+
+                  {/* 解説＆フレーバー */}
+                  <div className="bg-slate-950/80 rounded-xl p-3 space-y-2 text-xs border border-white/10">
+                    <p className="text-slate-200 leading-relaxed">{selectedMeme.meme.desc}</p>
+                    <p className="text-cyan-300 italic border-t border-slate-800 pt-2">
+                      {selectedMeme.meme.flavor}
+                    </p>
+                  </div>
+
+                  {/* パラメータバー */}
+                  <div className="mt-3 space-y-1.5 text-[11px]">
+                    {[
+                      { label: 'ネタ度', val: selectedMeme.meme.stats.neta, color: 'bg-pink-500' },
+                      { label: '汎用性', val: selectedMeme.meme.stats.general, color: 'bg-cyan-400' },
+                      { label: '煽り性能', val: selectedMeme.meme.stats.provoke, color: 'bg-yellow-400' },
+                    ].map(st => (
+                      <div key={st.label} className="flex items-center gap-2">
+                        <span className="w-14 text-slate-300 font-bold shrink-0">{st.label}</span>
+                        <div className="flex-1 h-2 bg-slate-950 rounded-full overflow-hidden">
+                          <div className={`h-full ${st.color}`} style={{ width: `${st.val}%` }}></div>
+                        </div>
+                        <span className="w-7 text-right font-cyber text-slate-300">{st.val}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
