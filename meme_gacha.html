@@ -833,12 +833,12 @@
 
                 {/* 注意喚起フッター */}
                 <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400 leading-relaxed">
-                  【注意喚起】当コンテンツの決済システムはすべてネタ（架空の演出）であり、現実に請求されることはございません。一方、こことは別の現実の遊び（各種ソーシャルゲーム等）においては、過度な課金によるトラブルが懸念されます。節度と計画性をもってご利用いただきますようお願い申し上げます。
-                </div>
+                  【注意喚起】本アプリをご使用における過度な課金は家計に重大な影響を及ぼす恐れがありますので、用法・用量を守り、計画的にご利用ください。
+               </div>
               </div>
             )}
 
-            {/* --- TAB 2: フェイク課金ショップ --- */}
+            {/* --- TAB 2: 課金ショップ --- */}
             {tab === 'shop' && (
               <div className="p-4 space-y-4 animate-pop-in">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2">
@@ -846,7 +846,7 @@
                     <h2 className="font-rounded font-black text-xl text-white flex items-center gap-2">
                       <span>💎</span> ミームストーン購入
                     </h2>
-                    <p className="text-[11px] text-cyan-400">※すべて完全無料（ネタ課金）です</p>
+                    <p className="text-[11px] text-cyan-400">※すべて完全有料（課金）です</p>
                   </div>
                 </div>
 
@@ -883,7 +883,7 @@
                         className="bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-slate-950 font-black text-xs px-3.5 py-2.5 rounded-xl shadow-md active:scale-95 transition shrink-0 text-center"
                       >
                         <div className="line-through text-[9px] text-emerald-950 opacity-80">{pack.price}</div>
-                        <div className="text-sm leading-none">¥0</div>
+                        <div className="text-sm leading-none">¥198000</div>
                       </button>
                     </div>
                   ))}
@@ -891,7 +891,7 @@
 
                 {/* ショップ下部注意喚起 */}
                 <div className="bg-slate-900 border border-amber-500/30 rounded-xl p-3 text-[11px] text-slate-300 leading-relaxed">
-                  【注意喚起】当コンテンツの決済システムはすべてネタ（架空の演出）であり、現実に請求されることはございません。一方、こことは別の現実の遊び（各種ソーシャルゲーム等）においては、過度な課金によるトラブルが懸念されます。節度と計画性をもってご利用いただきますようお願い申し上げます。
+                  【注意喚起】本アプリをご使用における過度な課金は家計に重大な影響を及ぼす恐れがありますので、用法・用量を守り、計画的にご利用ください。
                 </div>
               </div>
             )}
@@ -1015,7 +1015,7 @@
 
                 {/* フッター注意喚起 */}
                 <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400 leading-relaxed">
-                  【注意喚起】当コンテンツの決済システムはすべてネタ（架空の演出）であり、現実に請求されることはございません。一方、こことは別の現実の遊び（各種ソーシャルゲーム等）においては、過度な課金によるトラブルが懸念されます。節度と計画性をもってご利用いただきますようお願い申し上げます。
+                  【注意喚起】本アプリをご使用における過度な課金は家計に重大な影響を及ぼす恐れがありますので、用法・用量を守り、計画的にご利用ください。
                 </div>
               </div>
             )}
@@ -1157,7 +1157,7 @@
                 </p>
                 <p className="text-xs text-slate-300 mb-4 leading-relaxed">
                   このパックを購入しますか？<br />
-                  <span className="text-emerald-400 font-bold">※ネタ演出のため実際のお金は一切かかりません</span>
+                  <span className="text-emerald-400 font-bold">※過度な課金は家計に重大な影響を及ぼすので用法・用量を守り、計画的にご利用ください。</span>
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -1170,7 +1170,7 @@
                     onClick={() => executeFakePurchase(confirmPack)}
                     className="py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-black text-xs shadow"
                   >
-                    購入する（¥0）
+                    購入する（¥49800000）
                   </button>
                 </div>
               </div>
@@ -1181,7 +1181,7 @@
             <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center">
               <div className="w-12 h-12 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mb-3"></div>
               <div className="font-bold text-sm text-cyan-300 tracking-widest animate-pulse">
-                ストア決済処理中（架空）...
+                ストア決済処理中...
               </div>
             </div>
           )}
@@ -1195,7 +1195,7 @@
                   ミームストーン <span className="text-cyan-300 font-cyber">{(purchasedPack.ms + purchasedPack.bonus).toLocaleString()}</span> 個を獲得しました！
                 </p>
                 <p className="text-[10px] text-slate-400 mb-4">
-                  ※実際には1円も請求されていませんのでご安心ください。
+                  ※決済が完了いたしました。
                 </p>
                 <button
                   onClick={() => setPurchasedPack(null)}
