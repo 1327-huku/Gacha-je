@@ -23,19 +23,19 @@ document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("clic
 $("#plus").addEventListener("click",()=>go("shop"));
 /* ---------- ショップ ---------- */
 const PACKS=[
- {id:"p1",yen:120,c:160,b:0,ic:"🪙",t:"お試し"},
- {id:"p2",yen:480,c:640,b:60,ic:"💰",t:"人気"},
- {id:"p3",yen:1200,c:1600,b:240,ic:"💎",t:"10連分+α",best:1},
- {id:"p4",yen:3000,c:4000,b:800,ic:"👑",t:"ミーム好き"},
- {id:"p5",yen:6000,c:8400,b:2000,ic:"🏆",t:"大人買い"},
- {id:"p6",yen:10000,c:14400,b:4800,ic:"🌈",t:"ミーム王の財宝",wide:1}
+ {id:"p1",yen:1200,c:160,b:0,ic:"🪙",t:"お試し"},
+ {id:"p2",yen:4800,c:640,b:60,ic:"💰",t:"人気"},
+ {id:"p3",yen:12000,c:1600,b:240,ic:"💎",t:"10連分+α",best:1},
+ {id:"p4",yen:30000,c:4000,b:800,ic:"👑",t:"ミーム好き"},
+ {id:"p5",yen:60000,c:8400,b:2000,ic:"🏆",t:"大人買い"},
+ {id:"p6",yen:100000,c:14400,b:4800,ic:"🌈",t:"ミーム王の財宝",wide:1}
 ];
 const RANKS=[[0,"無課金の民","🌱"],[1,"微課金勢","🧋"],[1000,"中課金勢","💳"],[5000,"重課金勢","🔥"],[20000,"廃課金勢","🧨"],[60000,"石油王","🛢️"]];
 function rankOf(){let r=RANKS[0];for(const x of RANKS)if(S.fake>=x[0]&&!(x[0]===1&&S.fake<1))r=x;return r}
 function today(){const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
 function renderShop(){
   const r=rankOf();
-  $("#rank").innerHTML=`<div class="badge">${r[2]}</div><div><b>${r[1]}</b><small>ウソ課金の累計 ¥${fmt(S.fake)}（本当は0円）</small></div>`;
+  $("#rank").innerHTML=`<div class="badge">${r[2]}</div><div><b>${r[1]}</b><small>ウソ課金の累計 ¥${fmt(S.fake)}</small></div>`;
   const dd=$("#daily"),got=S.daily===today();
   dd.disabled=got;dd.innerHTML=got?`<b>ログボ受取済み</b>また明日`:`<b>ログインボーナス +300</b>1日1回もらえる`;
   $("#packs").innerHTML=PACKS.map(p=>{const first=!S.bought[p.id];return`<button class="pack${p.best?" best":""}${p.wide?" wide":""}" data-p="${p.id}">${first?`<span class="ribbon">初回ボーナス2倍</span>`:p.best?`<span class="ribbon">おすすめ</span>`:""}<span class="gem">${p.ic}</span><span><span class="amt">${fmt(p.c)}</span><br><span class="bonus">+${fmt(first?p.b+p.c:p.b)} ボーナス</span></span><span class="price">¥${fmt(p.yen)}</span></button>`}).join("");
@@ -46,15 +46,15 @@ function buySheet(p){
   openSheet(`<h3>購入の確認</h3>
   <div class="line"><span>${p.ic} ミームコイン ${fmt(p.c)}</span><span>¥${fmt(p.yen)}</span></div>
   <div class="line"><span>ボーナス</span><span>+${fmt(packTotal(p)-p.c)}</span></div>
-  <div class="line"><span>支払い方法</span><span>おこづかい（ウソ）</span></div>
+  <div class="line"><span>支払い方法</span><span>銀行残高</span></div>
   <div class="line tot"><span>受け取る合計</span><span>${fmt(packTotal(p))}</span></div>
-  <p class="hint">ジョークです。実際には請求されません。</p>
-  <button class="btn pri" id="dobuy">購入する（ウソ）</button><button class="btn sub" id="cancel">やめる</button>`);
+  <p class="hint">購入内容をご確認ください。</p>
+  <button class="btn pri" id="dobuy">購入する</button><button class="btn sub" id="cancel">やめる</button>`);
   $("#cancel").onclick=closeSheet;
   $("#dobuy").onclick=()=>{
-    openSheet(`<div class="center"><h3>決済しているフリ中…</h3><div class="spin"></div><p class="hint">通信しません。ただの演出です。</p></div>`);
+    openSheet(`<div class="center"><h3>決済中…</h3><div class="spin"></div><p class="hint">通信中です電源を切らないでください。</p></div>`);
     setTimeout(()=>{const g=packTotal(p);S.coins+=g;S.fake+=p.yen;S.bought[p.id]=1;save();setCoins();renderShop();sfx("buy");
-      openSheet(`<div class="center"><div style="font-size:56px">${p.ic}</div><h3>購入ありがとう（タダ）</h3><p style="font-size:22px;font-weight:900;margin:4px 0">+${fmt(g)} コイン</p><p class="hint">受付番号 MEME-${String(Math.floor(Math.random()*90000)+10000)}<br>称号: ${rankOf()[2]} ${rankOf()[1]}</p><button class="btn pri" id="tog">ガチャへ行く</button><button class="btn sub" id="stay">続けて買う</button></div>`);
+      openSheet(`<div class="center"><div style="font-size:56px">${p.ic}</div><h3>ご購入ありがとうございます</h3><p style="font-size:22px;font-weight:900;margin:4px 0">+${fmt(g)} コイン</p><p class="hint">受付番号 MEME-${String(Math.floor(Math.random()*90000)+10000)}<br>称号: ${rankOf()[2]} ${rankOf()[1]}</p><button class="btn pri" id="tog">ガチャへ行く</button><button class="btn sub" id="stay">続けて買う</button></div>`);
       $("#tog").onclick=()=>{closeSheet();go("gacha")};$("#stay").onclick=closeSheet},1300)};
 }
 $("#daily").onclick=()=>{if(S.daily===today())return;S.daily=today();S.coins+=300;save();setCoins();renderShop();sfx("buy");toast("+300 コインゲット")};
